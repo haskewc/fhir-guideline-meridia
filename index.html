@@ -1,384 +1,112 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meridia: a FHIR decision story</title>
-<meta name="description" content="An illustrated, interactive walkthrough of the architecture and migration decisions in the FHIR Implementation Guideline for LMICs, told through a fictional country.">
-<style>
-  :root{
-    --bg:#f7f8fa; --surface:#ffffff; --text:#1a1f29; --muted:#5b6472; --border:#e3e6eb;
-    --accent:#0f766e; --accent-soft:#e6f4f2;
-    --c-central:#185FA5; --c-federated:#0F6E56; --c-hybrid:#534AB7;
-    --c-adapter:#993556; --c-facade:#993556; --c-mediator:#993556;
-    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 10px rgba(16,24,40,.06);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#11151c; --surface:#171c25; --text:#eef1f5; --muted:#9aa4b2; --border:#2a313d;
-      --accent:#2dd4bf; --accent-soft:#113532;
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-    }
-  }
-  *{box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
-  body{
-    margin:0; background:var(--bg); color:var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    line-height:1.55;
-  }
-  .wrap{max-width:900px; margin:0 auto; padding:0 20px;}
-  header.hero{padding:72px 20px 48px; text-align:center;}
-  header.hero .kicker{
-    display:inline-block; font-size:13px; letter-spacing:.08em; text-transform:uppercase;
-    color:var(--accent); font-weight:700; background:var(--accent-soft); padding:4px 12px; border-radius:999px;
-  }
-  header.hero h1{font-size:clamp(28px,5vw,44px); margin:18px 0 10px; letter-spacing:-0.02em;}
-  header.hero p.lede{color:var(--muted); font-size:18px; max-width:640px; margin:0 auto;}
-  nav.toc{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:28px;}
-  nav.toc a{
-    font-size:13px; color:var(--muted); text-decoration:none; border:1px solid var(--border);
-    padding:6px 12px; border-radius:999px; background:var(--surface);
-  }
-  nav.toc a:hover{color:var(--text); border-color:var(--accent);}
-
-  section.chapter{padding:64px 0; border-top:1px solid var(--border);}
-  section.chapter .wrap > .eyebrow{
-    font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
-  }
-  section.chapter h2{font-size:clamp(22px,3.4vw,30px); margin:6px 0 16px; letter-spacing:-0.01em;}
-  section.chapter p{color:var(--text); max-width:680px;}
-  section.chapter p.sub{color:var(--muted); max-width:680px;}
-
-  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
-  .reveal.visible{opacity:1; transform:none;}
-
-  .card{
-    background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px;
-    box-shadow:var(--shadow); margin-top:20px;
-  }
-
-  .toggle-row{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 4px;}
-  .toggle-row button{
-    font: inherit; font-size:14px; font-weight:600; cursor:pointer;
-    border:1.5px solid var(--border); background:var(--surface); color:var(--muted);
-    padding:9px 16px; border-radius:999px; transition:all .15s ease;
-  }
-  .toggle-row button .dot{
-    display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:middle;
-    background:currentColor; opacity:.6;
-  }
-  .toggle-row button[aria-pressed="true"]{ color:#fff; border-color:transparent; }
-  .toggle-row button[data-color="central"][aria-pressed="true"]{background:var(--c-central);}
-  .toggle-row button[data-color="federated"][aria-pressed="true"]{background:var(--c-federated);}
-  .toggle-row button[data-color="hybrid"][aria-pressed="true"]{background:var(--c-hybrid);}
-  .toggle-row button[data-color="adapter"][aria-pressed="true"]{background:var(--c-adapter);}
-  .toggle-row button[data-color="facade"][aria-pressed="true"]{background:var(--c-facade);}
-  .toggle-row button[data-color="mediator"][aria-pressed="true"]{background:var(--c-mediator);}
-  .toggle-row button[data-color="central"]{color:var(--c-central); border-color:var(--c-central);}
-  .toggle-row button[data-color="federated"]{color:var(--c-federated); border-color:var(--c-federated);}
-  .toggle-row button[data-color="hybrid"]{color:var(--c-hybrid); border-color:var(--c-hybrid);}
-  .toggle-row button[data-color="adapter"]{color:var(--c-adapter); border-color:var(--c-adapter);}
-  .toggle-row button[data-color="facade"]{color:var(--c-facade); border-color:var(--c-facade);}
-  .toggle-row button[data-color="mediator"]{color:var(--c-mediator); border-color:var(--c-mediator);}
-
-  /* figures are documents, drawn on a fixed white page, same as the guideline's own published figures,
-     so they stay legible regardless of the site's light/dark theme */
-  .figure-panel{
-    background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px;
-    margin-top:18px; overflow:auto;
-  }
-  .figure-panel img{display:block; width:100%; height:auto;}
-  .model-frame, .frag-frame{display:none;}
-  .model-frame.active, .frag-frame.active{display:block;}
-
-  .caption{
-    margin-top:16px; padding:14px 16px; border-radius:12px; background:var(--accent-soft);
-    border:1px solid var(--border); font-size:14px; color:var(--text);
-  }
-  .caption strong{color:var(--accent);}
-
-  .compare-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; font-size:13px;}
-  .compare-grid .col{padding:12px; border-radius:10px; border:1px solid var(--border);}
-  .compare-grid .col h4{margin:0 0 6px; font-size:13px;}
-  @media (max-width:620px){ .compare-grid{grid-template-columns:1fr;} }
-
-  .btn-ghost{
-    font:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--accent);
-    background:var(--accent-soft); border:1px solid transparent; padding:9px 16px; border-radius:999px;
-    margin-top:14px; margin-right:8px;
-  }
-  .btn-ghost:disabled{opacity:.5; cursor:default;}
-  .count-readout{font-size:13px; color:var(--muted); margin-top:10px;}
-  .count-readout b{color:var(--text); font-variant-numeric:tabular-nums;}
-
-  footer{padding:48px 20px 80px; text-align:center; color:var(--muted); font-size:13px;}
-  footer .disclaimer{max-width:560px; margin:0 auto 18px;}
-  footer a{color:var(--accent);}
-</style>
-</head>
-<body>
-
-<header class="hero">
-  <div class="kicker">A FHIR decision story</div>
-  <h1>Meridia</h1>
-  <p class="lede">
-    Meridia is not a real country. Its health system, systems and figures below are invented to
-    illustrate the architecture and migration decisions described in the
-    <em>FHIR Implementation Guideline for LMICs</em> and the WHO DPI-H Reference Architecture —
-    without drawing on any real country's data. Every diagram reuses the guideline's own figure
-    style, component names and colour system, not a separate invented one.
-  </p>
-  <nav class="toc">
-    <a href="#ch0">0 · The problem</a>
-    <a href="#ch1">1 · Starting point</a>
-    <a href="#ch2">2 · Architecture</a>
-    <a href="#ch3">3 · Responsibility</a>
-    <a href="#ch4">4 · Migration</a>
-    <a href="#ch5">5 · DPI-H map</a>
-    <a href="#ch6">6 · Roadmap</a>
-  </nav>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Somsak's record: a FHIR decision story</title>
+<meta name="description" content="How a country moves health records to FHIR, told through one child's vaccine. An interactive companion to the FHIR Implementation Guideline for LMICs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="band hero">
+<h1>Somsak's record</h1>
+<p><span>One child, one vaccine, two health facilities. Follow the record between them, then make the four decisions that a country faces when it adopts FHIR. Onesa and its people are fictional.</span></p>
+<nav class="toc" aria-label="Chapters"><a href="#problem">The problem</a><a href="#journey">The journey</a><a href="#start">1. Starting point</a><a href="#model">2. Architecture</a><a href="#who-builds">3. Responsibility</a><a href="#migrate">4. Migration</a><a href="#map">Architecture map</a><a href="#year">First year</a></nav>
 </header>
 
-<section class="chapter" id="ch0">
-  <div class="wrap reveal">
-    <div class="eyebrow">Chapter 0</div>
-    <h2>Why Meridia needs a decision, not just a standard</h2>
-    <p class="sub">
-      Meridia's HIV programme, its national HMIS, and its hospital and clinic EMRs already exchange
-      data — just point to point, one custom link at a time. The DPI-H Reference Architecture notes
-      that this cost grows quadratically: each new system needs a separate link to every system it
-      already talks to.
-    </p>
-    <div class="card">
-      <div class="figure-panel">
-        <img class="frag-frame active" data-n="3" src="figures/fig0_frag_3.svg" alt="3 systems connected point to point: 3 links">
-        <img class="frag-frame" data-n="4" src="figures/fig0_frag_4.svg" alt="4 systems connected point to point: 6 links">
-        <img class="frag-frame" data-n="5" src="figures/fig0_frag_5.svg" alt="5 systems connected point to point: 10 links">
-        <img class="frag-frame" data-n="6" src="figures/fig0_frag_6.svg" alt="6 systems connected point to point: 15 links">
-        <img class="frag-frame" data-n="7" src="figures/fig0_frag_7.svg" alt="7 systems connected point to point: 21 links">
-      </div>
-      <button class="btn-ghost" id="frag-add">+ Add another system to Meridia</button>
-      <button class="btn-ghost" id="frag-reset">Reset</button>
-    </div>
-  </div>
+<section class="band blue" id="problem">
+<h2>Without a shared standard, records stay where they are made</h2>
+<p><span>Somsak is vaccinated at a health center. Four weeks later his family goes to a hospital, whose system cannot read the clinic's. All the doctor has is a paper card. Onesa could join the two systems directly, but every pair of systems would need its own link.</span></p>
+<div class="bar"><button data-hub="0">Link every pair</button><button data-hub="1">Use a shared layer</button><button id="netadd">Add a system</button><button id="netrem">Remove one</button></div>
+<div class="paper" id="net"></div><p class="after" id="netn" aria-live="polite"></p>
 </section>
 
-<section class="chapter" id="ch1">
-  <div class="wrap reveal">
-    <div class="eyebrow">Decision 1 &middot; Guideline &sect;3.1</div>
-    <h2>Start from scratch, or start from FHIR R4 and reuse?</h2>
-    <p class="sub">
-      Meridia could design its own data model and build its own validation and exchange tooling from
-      the ground up. Or it could start from FHIR R4 and reuse existing implementation guides — IPS,
-      IHE profiles, SMART Guidelines IGs — and only build what is genuinely specific to Meridia.
-    </p>
-    <div class="card">
-      <div class="figure-panel">
-        <img src="figures/fig1_decision1.svg" alt="Two timelines: building from scratch versus starting from FHIR R4 and reusing implementation guides">
-      </div>
-    </div>
-  </div>
+<section class="band" id="journey">
+<h2>How one vaccine record reaches the next facility</h2>
+<p><span>Nine scenes, from the first visit to the second dose. Change where records are kept, and watch what else has to change.</span></p>
+<div id="full">
+<div class="arch" role="group" aria-label="Where the country keeps records"><span>Where records are kept</span><button data-a="c">Centralised</button><button data-a="h">Hybrid</button><button data-a="f">Federated</button></div>
+<nav id="nav" aria-label="Scenes"></nav>
+<div id="cap" aria-live="polite"></div>
+<div id="stage"></div>
+<div id="prog"><i></i></div>
+<div class="ctl"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button><button id="fs">Full screen</button><div class="sp" role="group" aria-label="Speed"><span>Speed</span></div></div>
+<details><summary>Technical detail for this scene</summary><pre id="tech"></pre></details>
+</div>
 </section>
 
-<section class="chapter" id="ch2">
-  <div class="wrap reveal">
-    <div class="eyebrow">Decision 2 &middot; Guideline &sect;3.2, Figures 1&ndash;3 &middot; DPI-H &sect;4.3.4</div>
-    <h2>Centralised, federated, or hybrid?</h2>
-    <p class="sub">
-      Same three facilities in Meridia — Riverside Clinic, Midtown Hospital and Hilltop Clinic —
-      redrawn under each architecture, using the guideline's own Figures 1&ndash;3 layout.
-    </p>
-    <div class="card">
-      <div class="toggle-row" id="arch-toggle">
-        <button data-color="central" data-value="central" aria-pressed="true"><span class="dot"></span>Centralised</button>
-        <button data-color="federated" data-value="federated" aria-pressed="false"><span class="dot"></span>Federated</button>
-        <button data-color="hybrid" data-value="hybrid" aria-pressed="false"><span class="dot"></span>Hybrid</button>
-      </div>
-      <div class="figure-panel">
-        <img class="model-frame active" data-model="central" src="figures/figM2a_central.svg" alt="Centralised architecture: every facility sends FHIR records to one national store">
-        <img class="model-frame" data-model="federated" src="figures/figM2b_federated.svg" alt="Federated architecture: facilities keep their own records; a record locator routes queries">
-        <img class="model-frame" data-model="hybrid" src="figures/figM2c_hybrid.svg" alt="Hybrid architecture: a summary travels centrally while the full record stays at the facility">
-      </div>
-      <div class="caption" id="arch-caption">
-        <strong>Centralised:</strong> one national store does the validating and matching; simplest to govern, but every facility depends on connectivity to it. This is the model the guideline's conformance rules were written around.
-      </div>
-    </div>
-  </div>
+<section class="band blue" id="start">
+<h2>Decision 1: invent it, or start from what exists</h2>
+<p><span>Somsak's journey needs nine things to be agreed. FHIR R4 and published international guides already cover six of them.</span></p>
+<div class="bar"><button data-re="0">Invent everything</button><button data-re="1">Reuse first</button></div>
+<div class="tiles" id="reuse"></div><p class="after" id="reusen" aria-live="polite"></p>
+<p class="ref">Guideline section 3.1</p>
 </section>
 
-<section class="chapter" id="ch3">
-  <div class="wrap reveal">
-    <div class="eyebrow">Decision 3 &middot; Guideline &sect;3.3</div>
-    <h2>Who does the mapping work — a central team, or each vendor?</h2>
-    <p class="sub">
-      Meridia's three systems — CareTrack, LabSys and PharmaLog — each need their data mapped to the
-      national FHIR profiles. Someone has to do that work: one central team for everyone, or each
-      vendor for their own system.
-    </p>
-    <div class="card">
-      <div class="toggle-row" id="resp-toggle">
-        <button data-color="central" data-value="central-led" aria-pressed="true"><span class="dot"></span>Central-led</button>
-        <button data-color="hybrid" data-value="vendor-led" aria-pressed="false"><span class="dot"></span>Vendor-led</button>
-      </div>
-      <div class="figure-panel">
-        <img class="model-frame active" data-model="central-led" src="figures/figM3a_central_led.svg" alt="Central-led: one national interoperability team maps every system">
-        <img class="model-frame" data-model="vendor-led" src="figures/figM3b_vendor_led.svg" alt="Vendor-led: each vendor maps its own system; the TWG sets the rules only">
-      </div>
-      <div class="caption" id="resp-caption">
-        <strong>Central-led:</strong> one national team maps every system against the FHIR profiles &mdash; consistent quality, but every new system has to wait its turn.
-      </div>
-    </div>
-  </div>
+<section class="band" id="model">
+<h2>Decision 2: where records are kept</h2>
+<p><span>The law on health data comes first, then how ready the facilities are. The guideline suggests hybrid as a starting point, unless one of these points clearly elsewhere.</span></p>
+<div class="tw"><table class="cmp">
+<tr><th></th><th>Centralised</th><th>Hybrid</th><th>Federated</th></tr>
+<tr><td>What leaves Lomaru</td><td>The full record</td><td>An agreed summary</td><td>A pointer, with no clinical detail</td></tr>
+<tr><td>Who must be online to share it</td><td>Lomaru and the national layer, when the queue is sent</td><td>Lomaru and the national layer, when the queue is sent</td><td>Lomaru and the national layer, for checks and the pointer</td></tr>
+<tr><td>Who must be online to read it</td><td>The hospital and the national layer</td><td>The same for the summary. Lomaru too, for the full record</td><td>The hospital, the national layer and Lomaru, all at once</td></tr>
+<tr><td>Suits a country with</td><td>A clear legal mandate and strong central infrastructure</td><td>Patchy connections and a need for national reporting</td><td>Strict data laws and mature facility systems</td></tr>
+<tr><td>Main risk</td><td>One national service that everything depends on</td><td>Summaries and full records drifting apart</td><td>Every facility must run a reliable server</td></tr>
+<tr><td>If Lomaru goes offline</td><td>Records already sent can still be read<br><button data-open="c,7,off">See it</button></td><td>The summary still arrives<br><button data-open="h,7,off">See it</button></td><td>The history is incomplete<br><button data-open="f,7,off">See it</button></td></tr>
+</table></div>
+<p class="ref" style="margin-top:14px">Guideline section 3.2, Figures 1 to 3</p>
 </section>
 
-<section class="chapter" id="ch4">
-  <div class="wrap reveal">
-    <div class="eyebrow">Decision 4 &middot; Guideline &sect;3.4, Figures 4&ndash;6 &middot; DPI-H &sect;3.6.2</div>
-    <h2>Adapter, facade, or mediator — migrating CareTrack to FHIR</h2>
-    <p class="sub">
-      CareTrack is Meridia's proprietary ART EMR: its own data model, its own local codes, nothing
-      FHIR about it today. Watch the same system migrated to FHIR three different ways. Every arrow
-      below is colour-coded: blue carries a FHIR message, amber carries CareTrack's own native
-      format, teal is a registry check — so what DPI-H's registries actually validate is visible, not
-      just named.
-    </p>
-    <div class="card">
-      <div class="toggle-row" id="mig-toggle">
-        <button data-color="adapter" data-value="adapter" aria-pressed="true"><span class="dot"></span>Adapter</button>
-        <button data-color="facade" data-value="facade" aria-pressed="false"><span class="dot"></span>Facade</button>
-        <button data-color="mediator" data-value="mediator" aria-pressed="false"><span class="dot"></span>Mediator</button>
-      </div>
-      <div class="figure-panel">
-        <img class="model-frame active" data-model="adapter" src="figures/figM4a_adapter.svg" alt="Adapter: CareTrack's own team converts its records to FHIR before they leave CareTrack">
-        <img class="model-frame" data-model="facade" src="figures/figM4b_facade.svg" alt="Facade: a FHIR facade in front of CareTrack translates queries in both directions; CareTrack is never touched">
-        <img class="model-frame" data-model="mediator" src="figures/figM4c_mediator.svg" alt="Mediator: CareTrack, LabSys and PharmaLog all convert through one central FHIR mediator">
-      </div>
-
-      <div class="compare-grid" id="mig-compare">
-        <div class="col" style="border-color:var(--c-adapter)">
-          <h4 style="color:var(--c-adapter)">Adapter</h4>
-          <div>CareTrack's own team owns the translation. Failures show up inside CareTrack. Easy to decommission later &mdash; remove the translator, nothing else changes.</div>
-        </div>
-        <div class="col" style="border-color:var(--c-facade)">
-          <h4 style="color:var(--c-facade)">Facade</h4>
-          <div>Whoever builds the facade owns it &mdash; not necessarily CareTrack's own team. Failures show up at the facade, one step removed from CareTrack. Decommissioning means retiring a separate component.</div>
-        </div>
-        <div class="col" style="border-color:var(--c-mediator)">
-          <h4 style="color:var(--c-mediator)">Mediator</h4>
-          <div>A central team owns the mediator. Every failure is visible in one place, across all three systems. Decommissioning a legacy system is one connection to remove, not a renegotiation with every consumer.</div>
-        </div>
-      </div>
-    </div>
-  </div>
+<section class="band blue" id="who-builds">
+<h2>Decision 3: who writes the translation rules</h2>
+<p><span>In scene 2, written rules turned seven of Lomaru's fields into FHIR. Somebody has to write them, test them, and fix them when the clinic system changes.</span></p>
+<div class="bar"><button data-who="s">The system's supplier</button><button data-who="c">A national team</button></div>
+<div class="steps" id="who" aria-live="polite"></div>
+<p class="after"><b>Many countries do both.</b> They start with a national team to show early results, require FHIR in every new contract, and publish a date when the central translation will end.</p>
+<p class="ref">Guideline section 3.3</p>
 </section>
 
-<section class="chapter" id="ch5">
-  <div class="wrap reveal">
-    <div class="eyebrow">DPI-H Reference Architecture &middot; Figure 3.5</div>
-    <h2>Where Meridia's choices land on the bigger map</h2>
-    <p class="sub">
-      Decisions 2 and 4 are not really separate from DPI-H's own reference architecture — they are
-      Meridia filling in specific boxes on it. Drawn on DPI-H's own component layout, not a
-      simplified stand-in: with a hybrid architecture and a mediator at the centre, here is what
-      Meridia actually activates.
-    </p>
-    <div class="card">
-      <div class="figure-panel">
-        <img src="figures/figM5_dpih_map.svg" alt="DPI-H Reference Architecture component map with Meridia's Decision 2 and Decision 4 choices highlighted">
-      </div>
-      <div class="caption">
-        Highlighted components are the ones Meridia's Decision 2 (hybrid architecture) and Decision 4
-        (mediator) actually build out. Everything else on DPI-H's map — digital ID, consent, the
-        workforce and product registries — is real infrastructure Meridia still needs, but it is out
-        of scope for what this guideline's four decisions cover.
-      </div>
-    </div>
-  </div>
+<section class="band" id="migrate">
+<h2>Decision 4: how old systems join</h2>
+<p><span>Few of Onesa's systems use FHIR, and they cannot all be replaced at once. There are three places to put the translation.</span></p>
+<div class="bar"><button data-mig="a">Adapter</button><button data-mig="f">Facade</button><button data-mig="m">Mediator</button></div>
+<div class="stage" id="mig"></div>
+<div class="ctl"><button id="migback">Back</button><button id="migplay">Play</button><button id="mignext">Next</button></div>
+<div class="tw" style="margin-top:18px"><table class="cmp">
+<tr><th></th><th data-col="a">Adapter</th><th data-col="f">Facade</th><th data-col="m">Mediator</th></tr>
+<tr><td>Who looks after it</td><td data-col="a">The system's supplier</td><td data-col="f">Whoever deploys it, agreed in writing</td><td data-col="m">The national team</td></tr>
+<tr><td>Where a failure shows</td><td data-col="a">At the facility, while staff can still correct it</td><td data-col="f">When someone asks, as a slow or missing answer</td><td data-col="m">Centrally, but only if it is monitored</td></tr>
+<tr><td>Good for</td><td data-col="a">Suppliers able to change their product</td><td data-col="f">Reading from an old system, at low volume</td><td data-col="m">Many formats, or suppliers with little capacity</td></tr>
+<tr><td>Retire it when</td><td data-col="a">The system produces FHIR itself</td><td data-col="f">The old system is replaced</td><td data-col="m">The last old format is gone</td></tr>
+</table></div>
+<p class="ref" style="margin-top:14px">Guideline section 3.4, Figures 4 to 6</p>
 </section>
 
-<section class="chapter" id="ch6">
-  <div class="wrap reveal">
-    <div class="eyebrow">Decision framework &middot; Guideline &sect;3.5</div>
-    <h2>Meridia's first twelve months</h2>
-    <p class="sub">
-      The same four decisions, laid out as a sequence with one rule running through all of it: every
-      interim component — every adapter, every facade — gets a decommissioning trigger from day one.
-    </p>
-    <div class="card">
-      <div class="figure-panel">
-        <img src="figures/fig6_roadmap.svg" alt="Twelve month roadmap for Meridia's FHIR adoption, from decisions agreed to the adapter being retired">
-      </div>
-    </div>
-  </div>
+<section class="band blue" id="map">
+<h2>What each scene uses from the reference architecture</h2>
+<p><span>WHO and ITU's draft reference architecture for digital public infrastructure for health <em class="nb">(DPI-H)</em> names the shared components. Choose a scene to see which ones it needs.</span></p>
+<div id="mapb" role="group" aria-label="Scenes"></div>
+<div class="ra"><div class="l">
+<div class="lay"><h3>Point-of-care applications</h3><div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell" data-m="poc">Lomaru's clinic system and the hospital's system</div></div></div>
+<div class="lay"><h3>Business services</h3><div class="cells"><div class="cell" data-m="cds">Computable Decision Support Engine</div><div class="cell">Public Health Surveillance Platform</div><div class="cell">Health Management Information System</div><div class="cell">Supplier and Benefits Package Registries</div></div></div>
+<div class="lay"><h3>Foundational shared data</h3><div class="cells"><div class="cell" data-m="cr">Client Registry</div><div class="cell" data-m="hf">Health Facility Registry</div><div class="cell" data-m="hw">Health Workforce Registry</div><div class="cell">Product Registry</div><div class="cell" data-m="lhr">Lifelong Health Record</div><div class="cell" data-m="ts">Terminology Service</div><div class="cell" data-m="lim" style="grid-column:span 2">Logical Information Model Repository</div></div></div>
+<div class="lay"><h3>Foundational digital public infrastructure</h3><div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell">National identity, data exchange and payments, shared by all of government</div></div></div>
+</div><div class="side" role="group" aria-label="Cross-cutting enablers"><div class="cell" data-m="io">Interoperability</div><div class="cell" data-m="ac">Access and consent</div></div></div>
+<p class="after" id="mapn" aria-live="polite"></p>
 </section>
 
-<footer>
-  <div class="disclaimer">
-    Meridia is an invented country created solely to illustrate concepts from the FHIR
-    Implementation Guideline for LMICs and the WHO DPI-H Reference Architecture. This page is an
-    unofficial, independent companion illustration — it is not a WHO publication and makes no claim
-    to be one.
-  </div>
-  <div>Source and notes: <a href="https://github.com/haskewc/fhir-guideline-meridia">github.com/haskewc/fhir-guideline-meridia</a></div>
-</footer>
+<section class="band" id="year">
+<h2>Onesa's first year</h2>
+<p><span>The order matters more than the speed. Rules come before software, and testing comes before connection.</span></p>
+<div class="gantt">
+<div class="g"><div style="grid-column:1/4"><b>Months 0 to 3</b>Review the law on health data. Give a technical working group its mandate and a budget. Choose FHIR R4 and the guides to reuse.</div></div>
+<div class="g"><div style="grid-column:4/10"><b>Months 3 to 9</b>Publish a first national guide for one use case: immunization. Set up a test server and a validator that suppliers can use.</div></div>
+<div class="g"><div style="grid-column:7/13"><b>Months 6 to 12</b>List the suppliers. Connect the two or three busiest systems, Lomaru's among them. Bring suppliers together to test against the guide.</div></div>
+</div>
+<p class="after"><b>Set an end date before building.</b> Every adapter, facade and mediator gets a written trigger for its removal. Without one, temporary parts tend to become permanent.</p>
+<p class="ref">Guideline section 3.5</p>
+</section>
 
-<script>
-(function(){
-  document.querySelectorAll('.reveal').forEach(function(el){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){ if (e.isIntersecting) e.target.classList.add('visible'); });
-    }, {threshold:.15});
-    io.observe(el);
-  });
-
-  function wireToggle(containerId, frameSelector, captionId, captions){
-    var container = document.getElementById(containerId);
-    if (!container) return;
-    var card = container.closest('.card');
-    container.querySelectorAll('button').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        container.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
-        btn.setAttribute('aria-pressed','true');
-        var value = btn.getAttribute('data-value');
-        card.querySelectorAll(frameSelector).forEach(function(g){
-          g.classList.toggle('active', g.getAttribute('data-model') === value);
-        });
-        if (captionId && captions && captions[value]){
-          document.getElementById(captionId).innerHTML = captions[value];
-        }
-      });
-    });
-  }
-
-  wireToggle('arch-toggle', '.model-frame', 'arch-caption', {
-    'central': '<strong>Centralised:</strong> one national store does the validating and matching; simplest to govern, but every facility depends on connectivity to it. This is the model the guideline&rsquo;s conformance rules were written around.',
-    'federated': '<strong>Federated:</strong> facilities keep their own records; the national layer holds only a record locator and a client registry, and routes each query to the facility that holds the answer. Particularly useful where continuous central connectivity cannot be assumed.',
-    'hybrid': '<strong>Hybrid:</strong> a summary travels centrally; the full record stays at the facility and is fetched directly, still as FHIR, when it is needed. Lower connectivity burden than fully centralised, less governance burden than fully federated &mdash; the guideline calls this &ldquo;a common choice.&rdquo;'
-  });
-
-  wireToggle('resp-toggle', '.model-frame', 'resp-caption', {
-    'central-led': '<strong>Central-led:</strong> one national team maps every system against the FHIR profiles &mdash; consistent quality, but every new system has to wait its turn.',
-    'vendor-led': '<strong>Vendor-led:</strong> each vendor maps its own system; the TWG sets the rules but does not do the mapping itself. Scales better as systems are added, at the cost of consistency across vendors.'
-  });
-
-  wireToggle('mig-toggle', '.model-frame', null, null);
-
-  var fragN = 3;
-  var fragAdd = document.getElementById('frag-add');
-  var fragReset = document.getElementById('frag-reset');
-  function renderFrag(){
-    document.querySelectorAll('.frag-frame').forEach(function(img){
-      img.classList.toggle('active', parseInt(img.getAttribute('data-n'), 10) === fragN);
-    });
-    fragAdd.disabled = fragN >= 7;
-    fragAdd.textContent = fragN >= 7 ? 'Meridia has run out of room on this diagram' : '+ Add another system to Meridia';
-    fragReset.style.display = fragN > 3 ? 'inline-block' : 'none';
-  }
-  fragAdd.addEventListener('click', function(){ if (fragN < 7){ fragN++; renderFrag(); } });
-  fragReset.addEventListener('click', function(){ fragN = 3; renderFrag(); });
-  renderFrag();
-})();
-</script>
-</body>
-</html>
+<footer class="band"><p>An independent, unofficial companion to the FHIR Implementation Guideline for LMICs. It is not a WHO publication. Onesa, its people, facilities and codes are fictional.</p>
+<p>The setting, the Sengmany family and the two illustrations come from WHO's <a href="https://github.com/WorldHealthOrganization/smart-trust-demo">smart-trust-demo</a> project. The illustrations have been edited. <a href="https://github.com/haskewc/fhir-guideline-meridia">Source and notes</a></p></footer>
+<script src="js/journey.js"></script><script src="js/chapters.js"></script>
+</body></html>
