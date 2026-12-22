@@ -3,110 +3,33 @@
 <title>Somsak's record: a FHIR decision story</title>
 <meta name="description" content="How a country moves health records to FHIR, told through one child's vaccine. An interactive companion to the FHIR Implementation Guideline for LMICs.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/site.css">
 </head><body>
-<header class="band hero">
-<h1>Somsak's record</h1>
-<p><span>One child, one vaccine, two health facilities. Follow the record between them, then make the four decisions that a country faces when it adopts FHIR. Onesa and its people are fictional.</span></p>
-<nav class="toc" aria-label="Chapters"><a href="#problem">The problem</a><a href="#journey">The journey</a><a href="#start">1. Starting point</a><a href="#model">2. Architecture</a><a href="#who-builds">3. Responsibility</a><a href="#migrate">4. Migration</a><a href="#map">Architecture map</a><a href="#year">First year</a></nav>
-</header>
+<header class="top"><div><h1>Somsak's record</h1></div></header>
 
-<section class="band blue" id="problem">
-<h2>Without a shared standard, records stay where they are made</h2>
-<p><span>Somsak is vaccinated at a health center. Four weeks later his family goes to a hospital, whose system cannot read the clinic's. All the doctor has is a paper card. Onesa could join the two systems directly, but every pair of systems would need its own link.</span></p>
-<div class="bar"><button data-hub="0">Link every pair</button><button data-hub="1">Use a shared layer</button><button id="netadd">Add a system</button><button id="netrem">Remove one</button></div>
-<div class="paper" id="net"></div><p class="after" id="netn" aria-live="polite"></p>
-</section>
-
-<section class="band" id="journey">
-<h2>How one vaccine record reaches the next facility</h2>
-<p><span>Nine scenes, from the first visit to the second dose. Change where records are kept, and watch what else has to change.</span></p>
-<div id="full">
-<div class="arch" role="group" aria-label="Where the country keeps records"><span>Where records are kept</span><button data-a="c">Centralised</button><button data-a="h">Hybrid</button><button data-a="f">Federated</button></div>
-<nav id="nav" aria-label="Scenes"></nav>
-<div id="cap" aria-live="polite"></div>
-<div id="stage"></div>
-<div id="prog"><i></i></div>
-<div class="ctl"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button><button id="fs">Full screen</button><div class="sp" role="group" aria-label="Speed"><span>Speed</span></div></div>
-<details><summary>Technical detail for this scene</summary><pre id="tech"></pre></details>
+<main id="tab-journey">
+<section class="band"><div id="full">
+<div id="shelfT"><nav id="nav" aria-label="Moments"></nav><div id="set"></div></div>
+<div id="turn"><div id="card">
+<div class="head"><div id="cap" aria-live="polite"></div><span id="tag" hidden></span><button id="flip"></button></div>
+<div id="tools" hidden><span id="chips" role="group" aria-label="Steps"></span><span class="arch" role="group" aria-label="Where are records kept?"><i>Where are records kept?</i><button data-a="c">Centralised</button><button data-a="h">Hybrid</button><button data-a="f">Federated</button></span><span id="try"></span></div>
+<div id="stage" class="stage"></div>
+<button id="start"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Play this scene</button>
+<div id="choice" role="group" aria-label="What next" hidden></div>
+<div id="thin"></div>
+</div></div>
+<div id="shelfB"><div class="ctl">
+<div class="grp"><button id="back" class="ic" data-i="back" data-tip="Back to the beginning of the scene"></button><button id="play" class="ic" data-i="Play" data-tip="Play"></button><button id="next" class="ic" data-i="next" data-tip="Next"></button></div>
+<div class="time"><input id="seek" type="range" min="0" step="0.1" value="0" aria-label="How far through"><span id="time"></span></div>
+<div class="grp" id="fhir"></div>
+<div class="grp"><button id="more" aria-pressed="false" hidden class="ic" data-i="more" data-tip="Show more text"></button><button id="speed" class="ic"></button><button id="fs" class="ic" data-i="full" data-tip="Full screen"></button></div>
 </div>
-</section>
+<p id="keys">Space: play, pause or continue &nbsp; Arrows: back and next &nbsp; B: behind the scenes &nbsp; D: more text &nbsp; W: paper or wallet &nbsp; C, H, F: where records are kept &nbsp; A presentation clicker works too</p></div>
+</div></section>
+</main>
 
-<section class="band blue" id="start">
-<h2>Decision 1: invent it, or start from what exists</h2>
-<p><span>Somsak's journey needs nine things to be agreed. FHIR R4 and published international guides already cover six of them.</span></p>
-<div class="bar"><button data-re="0">Invent everything</button><button data-re="1">Reuse first</button></div>
-<div class="tiles" id="reuse"></div><p class="after" id="reusen" aria-live="polite"></p>
-<p class="ref">Guideline section 3.1</p>
-</section>
-
-<section class="band" id="model">
-<h2>Decision 2: where records are kept</h2>
-<p><span>The law on health data comes first, then how ready the facilities are. The guideline suggests hybrid as a starting point, unless one of these points clearly elsewhere.</span></p>
-<div class="tw"><table class="cmp">
-<tr><th></th><th>Centralised</th><th>Hybrid</th><th>Federated</th></tr>
-<tr><td>What leaves Lomaru</td><td>The full record</td><td>An agreed summary</td><td>A pointer, with no clinical detail</td></tr>
-<tr><td>Who must be online to share it</td><td>Lomaru and the national layer, when the queue is sent</td><td>Lomaru and the national layer, when the queue is sent</td><td>Lomaru and the national layer, for checks and the pointer</td></tr>
-<tr><td>Who must be online to read it</td><td>The hospital and the national layer</td><td>The same for the summary. Lomaru too, for the full record</td><td>The hospital, the national layer and Lomaru, all at once</td></tr>
-<tr><td>Suits a country with</td><td>A clear legal mandate and strong central infrastructure</td><td>Patchy connections and a need for national reporting</td><td>Strict data laws and mature facility systems</td></tr>
-<tr><td>Main risk</td><td>One national service that everything depends on</td><td>Summaries and full records drifting apart</td><td>Every facility must run a reliable server</td></tr>
-<tr><td>If Lomaru goes offline</td><td>Records already sent can still be read<br><button data-open="c,7,off">See it</button></td><td>The summary still arrives<br><button data-open="h,7,off">See it</button></td><td>The history is incomplete<br><button data-open="f,7,off">See it</button></td></tr>
-</table></div>
-<p class="ref" style="margin-top:14px">Guideline section 3.2, Figures 1 to 3</p>
-</section>
-
-<section class="band blue" id="who-builds">
-<h2>Decision 3: who writes the translation rules</h2>
-<p><span>In scene 2, written rules turned seven of Lomaru's fields into FHIR. Somebody has to write them, test them, and fix them when the clinic system changes.</span></p>
-<div class="bar"><button data-who="s">The system's supplier</button><button data-who="c">A national team</button></div>
-<div class="steps" id="who" aria-live="polite"></div>
-<p class="after"><b>Many countries do both.</b> They start with a national team to show early results, require FHIR in every new contract, and publish a date when the central translation will end.</p>
-<p class="ref">Guideline section 3.3</p>
-</section>
-
-<section class="band" id="migrate">
-<h2>Decision 4: how old systems join</h2>
-<p><span>Few of Onesa's systems use FHIR, and they cannot all be replaced at once. There are three places to put the translation.</span></p>
-<div class="bar"><button data-mig="a">Adapter</button><button data-mig="f">Facade</button><button data-mig="m">Mediator</button></div>
-<div class="stage" id="mig"></div>
-<div class="ctl"><button id="migback">Back</button><button id="migplay">Play</button><button id="mignext">Next</button></div>
-<div class="tw" style="margin-top:18px"><table class="cmp">
-<tr><th></th><th data-col="a">Adapter</th><th data-col="f">Facade</th><th data-col="m">Mediator</th></tr>
-<tr><td>Who looks after it</td><td data-col="a">The system's supplier</td><td data-col="f">Whoever deploys it, agreed in writing</td><td data-col="m">The national team</td></tr>
-<tr><td>Where a failure shows</td><td data-col="a">At the facility, while staff can still correct it</td><td data-col="f">When someone asks, as a slow or missing answer</td><td data-col="m">Centrally, but only if it is monitored</td></tr>
-<tr><td>Good for</td><td data-col="a">Suppliers able to change their product</td><td data-col="f">Reading from an old system, at low volume</td><td data-col="m">Many formats, or suppliers with little capacity</td></tr>
-<tr><td>Retire it when</td><td data-col="a">The system produces FHIR itself</td><td data-col="f">The old system is replaced</td><td data-col="m">The last old format is gone</td></tr>
-</table></div>
-<p class="ref" style="margin-top:14px">Guideline section 3.4, Figures 4 to 6</p>
-</section>
-
-<section class="band blue" id="map">
-<h2>What each scene uses from the reference architecture</h2>
-<p><span>WHO and ITU's draft reference architecture for digital public infrastructure for health <em class="nb">(DPI-H)</em> names the shared components. Choose a scene to see which ones it needs.</span></p>
-<div id="mapb" role="group" aria-label="Scenes"></div>
-<div class="ra"><div class="l">
-<div class="lay"><h3>Point-of-care applications</h3><div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell" data-m="poc">Lomaru's clinic system and the hospital's system</div></div></div>
-<div class="lay"><h3>Business services</h3><div class="cells"><div class="cell" data-m="cds">Computable Decision Support Engine</div><div class="cell">Public Health Surveillance Platform</div><div class="cell">Health Management Information System</div><div class="cell">Supplier and Benefits Package Registries</div></div></div>
-<div class="lay"><h3>Foundational shared data</h3><div class="cells"><div class="cell" data-m="cr">Client Registry</div><div class="cell" data-m="hf">Health Facility Registry</div><div class="cell" data-m="hw">Health Workforce Registry</div><div class="cell">Product Registry</div><div class="cell" data-m="lhr">Lifelong Health Record</div><div class="cell" data-m="ts">Terminology Service</div><div class="cell" data-m="lim" style="grid-column:span 2">Logical Information Model Repository</div></div></div>
-<div class="lay"><h3>Foundational digital public infrastructure</h3><div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell">National identity, data exchange and payments, shared by all of government</div></div></div>
-</div><div class="side" role="group" aria-label="Cross-cutting enablers"><div class="cell" data-m="io">Interoperability</div><div class="cell" data-m="ac">Access and consent</div></div></div>
-<p class="after" id="mapn" aria-live="polite"></p>
-</section>
-
-<section class="band" id="year">
-<h2>Onesa's first year</h2>
-<p><span>The order matters more than the speed. Rules come before software, and testing comes before connection.</span></p>
-<div class="gantt">
-<div class="g"><div style="grid-column:1/4"><b>Months 0 to 3</b>Review the law on health data. Give a technical working group its mandate and a budget. Choose FHIR R4 and the guides to reuse.</div></div>
-<div class="g"><div style="grid-column:4/10"><b>Months 3 to 9</b>Publish a first national guide for one use case: immunization. Set up a test server and a validator that suppliers can use.</div></div>
-<div class="g"><div style="grid-column:7/13"><b>Months 6 to 12</b>List the suppliers. Connect the two or three busiest systems, Lomaru's among them. Bring suppliers together to test against the guide.</div></div>
-</div>
-<p class="after"><b>Set an end date before building.</b> Every adapter, facade and mediator gets a written trigger for its removal. Without one, temporary parts tend to become permanent.</p>
-<p class="ref">Guideline section 3.5</p>
-</section>
 
 <footer class="band"><p>An independent, unofficial companion to the FHIR Implementation Guideline for LMICs. It is not a WHO publication. Onesa, its people, facilities and codes are fictional.</p>
-<p>The setting, the Sengmany family and the two illustrations come from WHO's <a href="https://github.com/WorldHealthOrganization/smart-trust-demo">smart-trust-demo</a> project. The illustrations have been edited. <a href="https://github.com/haskewc/fhir-guideline-meridia">Source and notes</a></p></footer>
-<script src="js/journey.js"></script><script src="js/chapters.js"></script>
+<p>The setting, the Sengmany family and the first two illustrations come from WHO's <a href="https://github.com/WorldHealthOrganization/smart-trust-demo">smart-trust-demo</a> project. They have been edited. The other illustrations were made with AI image tools, using those two as references. <a href="https://github.com/haskewc/fhir-guideline-onesa">Source and notes</a></p></footer>
+<script src="js/journey.js"></script>
 </body></html>
