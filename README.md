@@ -38,10 +38,8 @@ fictional. The setting, the Sengmany family and two illustrations (`clinic.jpg`,
 [WorldHealthOrganization/smart-trust-demo](https://github.com/WorldHealthOrganization/smart-trust-demo). Both
 have been edited.
 
-`save.jpg`, `screen.jpg` and `evening.jpg` were made with FLUX.3 [klein], and `goodbye.jpg` with FLUX.1 Kontext [dev],
-then edited by hand where needed. Check the model licences before any commercial use.
-
-The `-t` pictures are the same illustrations with their backgrounds extended upward, so speech bubbles sit inside the scene.
+`opening.jpg`, `evening.jpg` and the `-t` pictures were made with FLUX.3 [klein], using those two pictures as references,
+then edited by hand where needed. Check the model licences before any commercial use. The `-s` pictures are small crops for the scene buttons.
 
 `clinic-day.webp` and `clinic-night.webp` are the evening illustration with the sky cut out and, for the day, recoloured.
 
